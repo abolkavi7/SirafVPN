@@ -20,6 +20,7 @@ Siraf VPN is an independent Firefox-account VPN client with a violet space theme
 <tr><th>System</th><th>Download</th></tr>
 </thead>
 <tbody>
+<tr><td>iPhone / iPad</td><td><a href="docs/iPhone.md">🍎 Wi-Fi Proxy · راه‌اندازی</a></td></tr>
 <tr><td>Android</td><td><img src="https://img.shields.io/badge/APK-Universal-1a7f37?logo=android&amp;logoColor=white" alt="APK Universal"> <sub>در انتظار انتشار</sub><br><img src="https://img.shields.io/badge/APK-ARMv8-2da44e?logo=android&amp;logoColor=white" alt="APK ARMv8"> <sub>در انتظار انتشار</sub><br><img src="https://img.shields.io/badge/APK-ARMv7-4ac26b?logo=android&amp;logoColor=white" alt="APK ARMv7"> <sub>در انتظار انتشار</sub><br><img src="https://img.shields.io/badge/APK-x64-6fdd8b?logo=android&amp;logoColor=white" alt="APK x64"> <sub>در انتظار انتشار</sub></td></tr>
 <tr><td>Android TV</td><td><img src="https://img.shields.io/badge/APK-Universal-1a7f37?logo=android&amp;logoColor=white" alt="APK Universal"> <sub>در انتظار انتشار</sub></td></tr>
 <tr><td>Windows</td><td><img src="https://img.shields.io/badge/Setup-x64-0550ae?logo=windows&amp;logoColor=white" alt="Setup x64"> <sub>در انتظار انتشار</sub><br><img src="https://img.shields.io/badge/Portable-x64-0969da" alt="Portable x64"> <sub>در انتظار انتشار</sub></td></tr>

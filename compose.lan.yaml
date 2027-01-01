@@ -1,0 +1,4 @@
+services:
+  vpn:
+    ports:
+      - "${SIRAF_LAN:?Set the host LAN address}:10810:10810"

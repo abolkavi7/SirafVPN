@@ -1,0 +1,10 @@
+services:
+  vpn:
+    build: .
+    ports:
+      - "127.0.0.1:10820:10820"
+      - "127.0.0.1:10810:10810"
+    volumes:
+      - state:/var/lib/siraf-vpn
+volumes:
+  state: {}
