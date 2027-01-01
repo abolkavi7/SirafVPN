@@ -5,6 +5,8 @@ name: Siraf installers
     - main
     paths-ignore:
     - '**.md'
+    - '.github/workflows/android.yml'
+    - '.github/workflows/release.yml'
   workflow_dispatch: {}
 permissions:
   contents: read

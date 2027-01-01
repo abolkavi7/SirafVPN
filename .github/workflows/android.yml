@@ -1,0 +1,94 @@
+name: Android universal APK
+'on':
+  workflow_dispatch: {}
+  push:
+    branches:
+    - main
+    paths:
+    - .github/workflows/android.yml
+permissions:
+  contents: read
+concurrency:
+  group: siraf-android
+  cancel-in-progress: false
+env:
+  FLUTTER_VERSION: 3.50.2
+  GOMOBILE_VERSION: v0.0.0-20260908204917-8b95e45f8d3e
+  VERSION: 1.0.24
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/setup-go@v7
+      with:
+        go-version-file: core/go.mod
+        cache-dependency-path: core/go.sum
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 21
+    - uses: subosito/flutter-action@v2
+      with:
+        flutter-version: ${{ env.FLUTTER_VERSION }}
+        channel: stable
+        cache: true
+    - name: NDK and gomobile
+      run: |
+        ndk="$(sed -n 's/.*ndkVersion = "\(.*\)".*/\1/p' app/android/app/build.gradle.kts)"
+        yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$ndk" > /dev/null
+        echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/$ndk" >> "$GITHUB_ENV"
+        go install "golang.org/x/mobile/cmd/gomobile@$GOMOBILE_VERSION" "golang.org/x/mobile/cmd/gobind@$GOMOBILE_VERSION"
+    - name: Release key
+      env:
+        KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      run: |
+        if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+          echo "PREVIEW=1" >> "$GITHUB_ENV"
+          echo "::notice::Android preview only. Temporary signing key."
+          PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$PASSWORD"
+          keytool -genkeypair -keystore app/android/release.jks -storetype PKCS12 -alias release -keyalg RSA -keysize 3072 -validity 365 -dname "CN=Siraf VPN Preview" -storepass "$PASSWORD" -keypass "$PASSWORD"
+          sed -i 's/applicationId = "com.siraf.firefoxvpn"/applicationId = "com.siraf.firefoxvpn.preview"/' app/android/app/build.gradle.kts
+          grep -q 'applicationId = "com.siraf.firefoxvpn.preview"' app/android/app/build.gradle.kts
+        else
+          printf '%s' "$KEYSTORE" | base64 -d > app/android/release.jks
+        fi
+        printf 'storeFile=../release.jks\nstorePassword=%s\nkeyAlias=release\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > app/android/key.properties
+    - name: Build
+      run: |-
+        bash scripts/build-android.sh
+        mkdir -p out
+        apk=Siraf-VPN-Android-universal.apk
+        if [ "${PREVIEW:-}" = 1 ]; then apk=Siraf-VPN-Android-universal-preview.apk; fi
+        cp dist/*-android.apk "out/$apk"
+        "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools"|sort -V|tail -1)/apksigner" verify --verbose --print-certs "out/$apk"
+        unzip -tq "out/$apk"
+        (cd out && sha256sum *.apk > SHA256SUMS.txt)
+    - name: Remove the key
+      if: always()
+      run: rm -f app/android/release.jks app/android/key.properties
+    - uses: actions/upload-artifact@v7
+      with:
+        name: android
+        path: out/*
+        if-no-files-found: error
+  download:
+    needs: android
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/download-artifact@v8
+      with:
+        name: android
+        path: out
+    - name: Publish verified APK
+      env:
+        GH_TOKEN: ${{ github.token }}
+        GH_REPO: ${{ github.repository }}
+      run: "cd out\nsha256sum --check SHA256SUMS.txt\ngh release create \"android-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT\" *.apk SHA256SUMS.txt --target\
+        \ \"$GITHUB_SHA\" --prerelease --latest=false --title \"Siraf VPN \xB7 Android Universal $VERSION\" --notes \"Android preview. Temporary\
+        \ signature when labelled preview. Reinstalling another preview may require uninstalling this build. Back up your settings first.\""
