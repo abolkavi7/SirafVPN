@@ -74,8 +74,17 @@ jobs:
         KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       run: |
-        test -n "$KEYSTORE" && test -n "$PASSWORD" || { echo "::error::Configure Android signing as explained in PUBLISH.md"; exit 1; }
-        printf '%s' "$KEYSTORE" | base64 -d > app/android/release.jks
+        if [ -z "$KEYSTORE" ] || [ -z "$PASSWORD" ]; then
+          echo "PREVIEW=1" >> "$GITHUB_ENV"
+          echo "::notice::Android preview only. Temporary signing key."
+          PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$PASSWORD"
+          keytool -genkeypair -keystore app/android/release.jks -storetype PKCS12 -alias release -keyalg RSA -keysize 3072 -validity 365 -dname "CN=Siraf VPN Preview" -storepass "$PASSWORD" -keypass "$PASSWORD"
+          sed -i 's/applicationId = "com.siraf.firefoxvpn"/applicationId = "com.siraf.firefoxvpn.preview"/' app/android/app/build.gradle.kts
+          grep -q 'applicationId = "com.siraf.firefoxvpn.preview"' app/android/app/build.gradle.kts
+        else
+          printf '%s' "$KEYSTORE" | base64 -d > app/android/release.jks
+        fi
         printf 'storeFile=../release.jks\nstorePassword=%s\nkeyAlias=release\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > app/android/key.properties
     - name: Build
       run: |-
@@ -87,6 +96,9 @@ jobs:
         for abi in arm64-v8a armeabi-v7a x86_64; do
           cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "../out/Siraf-VPN-Android-$abi.apk"
         done
+        if [ "${PREVIEW:-}" = 1 ]; then
+          for file in ../out/*.apk; do mv "$file" "${file%.apk}-preview.apk"; done
+        fi
     - name: Remove the key
       if: always()
       run: rm -f app/android/release.jks app/android/key.properties
@@ -227,7 +239,7 @@ jobs:
         test -n "$(find release -type f -size +0c -print -quit)"
         (cd release && sha256sum * > SHA256SUMS.txt)
         tag="v$VERSION-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-        gh release create "$tag" release/* --target "$GITHUB_SHA" --latest --title "Siraf VPN $VERSION" --notes "Orbit by abolfazl kavi. Only successful platform builds are included. Desktop installers are not publisher-signed."
+        gh release create "$tag" release/* --target "$GITHUB_SHA" --latest --title "Siraf VPN $VERSION" --notes "Orbit by abolfazl kavi. Android preview APKs use a temporary signing key and require uninstall before replacement. Only successful builds are included. Desktop installers are not publisher-signed."
         gh release view "$tag" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/assets"
         mapfile -t names < "$RUNNER_TEMP/assets"
         python3 scripts/downloads.py "${names[@]}"

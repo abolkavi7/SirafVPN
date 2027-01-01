@@ -5,6 +5,10 @@ def render(names):
     template=Path('docs/downloads.template').read_text(encoding='utf8')
     def link(m):
         asset=m[1]
+        if asset.endswith('.apk') and asset not in names:
+            preview=asset[:-4]+'-preview.apk'
+            if preview in names:
+                return m[0].replace(asset,preview)+' <sub>آزمایشی</sub>'
         if asset in names:
             return m[0]
         return m[2]+' <sub>در انتظار انتشار</sub>'

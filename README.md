@@ -32,6 +32,8 @@ Siraf VPN is an independent Firefox-account VPN client with a violet space theme
 </table>
 <!-- end-downloads -->
 
+**نسخهٔ آزمایشی Android** با کلید موقت امضا می‌شود. برای جایگزینی نسخهٔ آزمایشی ممکن است نیاز به حذف آن و از دست رفتن تنظیمات محلی باشد. قبل از حذف، پشتیبان بگیرید.
+
 ### Which file should I download?
 
 - **Windows 10/11 x64** — برای نصب معمولی Setup و برای اجرا از پوشه Portable را انتخاب کنید. فایل ZIP را کاملاً استخراج کنید و `siraf-vpn.exe` را کنار پوشه‌های همراه اجرا کنید.
